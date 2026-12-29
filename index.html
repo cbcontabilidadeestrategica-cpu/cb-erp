@@ -2384,7 +2384,7 @@ let clients = []; // carregado em initState — use 'clients' em todo o código
 // explicitamente com 'MEI') e se exige que o cliente tenha funcionários
 // (`requiresEmployees`). A ordem do array é a ordem de exibição.
 const OBLIG_REGIMES = ['Simples Nacional','Lucro Presumido','Lucro Real','Terceiro Setor','Imune / 3º Setor','MEI'];
-const OBLIG_SETORES = ['Fiscal','Depto. Pessoal','Contábil','Societário','Financeiro','Sucesso do Cliente','Onboarding'];
+const OBLIG_SETORES = ['Fiscal','Depto. Pessoal','Contábil','Societário','Financeiro','Sucesso do Cliente','Onboarding','Administrativo'];
 // Lista fixa de responsáveis — usada no select do encarte de detalhe (ver
 // buildOperModal) pra impedir erro de digitação ("Nathan" vs "nathan" vs
 // "Natha") que um campo de texto livre permitia. Se uma tarefa antiga tiver
@@ -2647,7 +2647,7 @@ const OPER_STATUS_LABEL = { pendente:'Aguardando', em_andamento:'Andamento', rev
 const OPER_STATUS_COLOR = { pendente:'var(--fg2)', em_andamento:'var(--amber)', revisao:'#8b5cf6', concluido:'var(--green)' };
 const OPER_STATUS_BG = { pendente:'rgba(100,116,139,.15)', em_andamento:'rgba(234,179,8,.18)', revisao:'rgba(139,92,246,.18)', concluido:'rgba(16,185,129,.18)' };
 const OPER_STATUS_BORDER = { pendente:'rgba(100,116,139,.35)', em_andamento:'rgba(234,179,8,.4)', revisao:'rgba(139,92,246,.4)', concluido:'rgba(16,185,129,.4)' };
-const OPER_SETOR_COLOR = { 'Fiscal':'#ef4444','Depto. Pessoal':'#eab308','Contábil':'#10b981','Societário':'#6366f1','Financeiro':'#22c55e','Sucesso do Cliente':'#ec4899','Onboarding':'#c8a04a' };
+const OPER_SETOR_COLOR = { 'Fiscal':'#ef4444','Depto. Pessoal':'#eab308','Contábil':'#10b981','Societário':'#6366f1','Financeiro':'#22c55e','Sucesso do Cliente':'#ec4899','Onboarding':'#c8a04a','Administrativo':'#3b82f6' };
 const OPER_SETOR_TAGCLASS = { 'Fiscal':'fiscal','Contábil':'contabil','Depto. Pessoal':'dp','Societário':'societario','Financeiro':'financeiro','Sucesso do Cliente':'outros','Onboarding':'onboarding' };
 const OPER_CHECKLIST_DEFAULT = ['Documentos recebidos','Conferência realizada','Enviado ao cliente/órgão','Cliente notificado'];
 
