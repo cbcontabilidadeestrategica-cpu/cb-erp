@@ -4539,6 +4539,62 @@ async function confirmLeadPersisted(leadId, enviado, campos) {
     return campos.every(k => jsonEqual(data[k], enviado[k]));
   } catch(e) { return null; }
 }
+// Mesmo padrão de fila/confirmação de persistLeadQueued, mas grava só os
+// campos ESCALARES indicados em `campos` via UPDATE (nunca a linha inteira
+// via upsert) — evita que duas edições concorrentes em campos diferentes do
+// MESMO lead (ex.: uma aba muda a etapa enquanto outra atualiza o próximo
+// passo) se sobrescrevam uma à outra. Reusa a mesma fila por lead
+// (leadOpQueue/withLeadQueue) de persistLead, então uma chamada aqui e uma
+// chamada a persistLead() para o mesmo id nunca rodam em paralelo entre si.
+// NÃO usar para `checklist`/`reciprocidade` (jsonb) — esses seguem
+// deliberadamente no caminho antigo (persistLead/upsert de linha inteira),
+// migração pausada por pedido explícito.
+async function persistLeadCamposEscalares(l, acao, campos) {
+  if (!l) return false;
+  return withLeadQueue(l.id, () => persistLeadCamposEscalaresQueued(l, acao, campos));
+}
+async function persistLeadCamposEscalaresQueued(l, acao, campos) {
+  const enviadoCompleto = leadJsToRow(l);
+  const enviado = {};
+  for (const k of campos) enviado[k] = enviadoCompleto[k];
+  // .update() nunca retorna erro quando zero linhas batem no .eq('id', ...)
+  // (ex.: o lead foi excluído por outra pessoa um instante antes) — por
+  // isso sempre pedimos .select('id') de volta e tratamos "nenhuma linha
+  // afetada" como falha confirmada, nunca como sucesso silencioso.
+  const originalPromise = Promise.resolve(sb.from('lead').update(enviado).eq('id', l.id).select('id'));
+  const settled = originalPromise.then(() => {}, () => {});
+  try {
+    const { data, error } = await withTimeout(originalPromise, 8000, 'persistLeadCamposEscalares:'+l.id);
+    if (error) throw error;
+    if (!data || data.length === 0) {
+      console.error('Update sem nenhuma linha afetada (lead pode ter sido excluído):', l.id);
+      showToast('⚠ Falha ao salvar '+(acao||'a alteração')+' de "'+(l.name||'lead')+'" — o lead pode ter sido excluído por outra pessoa. Desfazendo na tela.', 'err', 7000);
+      return { result: false, settled };
+    }
+    return { result: true, settled };
+  } catch(e) {
+    if (isTimeoutError(e) && campos && campos.length) {
+      const confirmado = await resolveAfterTimeout(
+        originalPromise, () => confirmLeadPersisted(l.id, enviado, campos), 5000
+      );
+      if (confirmado === true) {
+        showToast('✓ "'+(l.name||'lead')+'" foi salvo — só demorou a confirmar.', 'ok');
+        return { result: true, settled };
+      }
+      if (confirmado === false) {
+        console.error('Falha confirmada ao salvar lead no Supabase (apos timeout):', e);
+        showToast('⚠ Falha ao salvar '+(acao||'a alteração')+' de "'+(l.name||'lead')+'" — desfazendo na tela. Tente de novo.', 'err', 7000);
+        return { result: false, settled };
+      }
+      console.warn('Nao foi possivel confirmar se o lead foi salvo (timeout na gravacao e na checagem):', e);
+      showToast('⚠ Não deu pra confirmar se "'+(l.name||'lead')+'" foi salvo — recarregue em instantes pra conferir. Não desfiz a alteração na tela.', 'err', 9000);
+      return { result: 'indefinido', settled };
+    }
+    console.error('Falha ao salvar lead no Supabase:', e);
+    showToast('⚠ Falha ao salvar '+(acao||'a alteração')+' de "'+(l.name||'lead')+'" — desfazendo na tela. Tente de novo.', 'err', 7000);
+    return { result: false, settled };
+  }
+}
 async function deleteLeadRow(id, nome) {
   return withLeadQueue(id, () => deleteLeadRowQueued(id, nome));
 }
@@ -4850,7 +4906,7 @@ async function setLeadStage(l, stage){
   l.stage = stage;
   l.stageChangedAt = new Date().toISOString();
   renderFunil();
-  const ok = await persistLead(l, 'a etapa', ['estagio', 'perdido_de_estagio']);
+  const ok = await persistLeadCamposEscalares(l, 'a etapa', ['estagio', 'perdido_de_estagio']);
   if (ok === false) {
     l.stage = prevStage;
     l.stageChangedAt = prevStageChangedAt;
@@ -5454,7 +5510,7 @@ async function addLeadNextStep(leadId) {
     const prevNextStep = leads[idx].nextStep;
     leads[idx].nextStep = text;
     renderFunil();
-    const ok = await persistLead(leads[idx], 'o próximo passo', ['proximo_passo']);
+    const ok = await persistLeadCamposEscalares(leads[idx], 'o próximo passo', ['proximo_passo']);
     if (ok === false) { leads[idx].nextStep = prevNextStep; renderFunil(); }
     else if (ok === true) showToast('Próximo passo registrado', 'ok');
   }
