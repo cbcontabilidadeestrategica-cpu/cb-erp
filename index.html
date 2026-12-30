@@ -169,6 +169,8 @@
   --blue:    #1565c0; --blue-lt:   #e8f0fe;
   --purple:  #6a1b9a; --purple-lt: #f3e5f5;
   --teal:    #00695c; --teal-lt:   #e0f2f1;
+  --orange:  #c2410c; --orange-lt: #fff0e3;
+  --magenta: #be185d; --magenta-lt:#fce7f0;
   --border:  rgba(13,31,60,.1);
   --border2: rgba(13,31,60,.06);
   --radius:  16px;
@@ -191,6 +193,8 @@
     --blue:#64b5f6; --blue-lt:#06162e;
     --purple:#ce93d8; --purple-lt:#160820;
     --teal:#80cbc4; --teal-lt:#061412;
+    --orange:#ff9d5c; --orange-lt:#2a1400;
+    --magenta:#f06292; --magenta-lt:#2a0f18;
     --border:rgba(255,255,255,.08); --border2:rgba(255,255,255,.04);
     color-scheme: dark;
   }
@@ -207,6 +211,8 @@
   --blue:#64b5f6; --blue-lt:#06162e;
   --purple:#ce93d8; --purple-lt:#160820;
   --teal:#80cbc4; --teal-lt:#061412;
+  --orange:#ff9d5c; --orange-lt:#2a1400;
+  --magenta:#f06292; --magenta-lt:#2a0f18;
   --border:rgba(255,255,255,.08); --border2:rgba(255,255,255,.04);
   color-scheme: dark;
 }
@@ -817,6 +823,8 @@ main{flex:1;padding:14px 28px 28px;max-width:1480px;width:100%;margin:0 auto}
 .dem-tag.financeiro{background:var(--green-lt);color:var(--green)}
 .dem-tag.outros{background:var(--bg3);color:var(--fg3)}
 .dem-tag.onboarding{background:var(--gold-lt);color:var(--gold2)}
+.dem-tag.comercial{background:var(--orange-lt);color:var(--orange)}
+.dem-tag.marketing{background:var(--magenta-lt);color:var(--magenta)}
 .dem-status-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px}
 .dem-status-badge.pendente{background:var(--amber-lt);color:var(--amber)}
 .dem-status-badge.em_andamento{background:var(--blue-lt);color:var(--blue)}
@@ -2384,7 +2392,7 @@ let clients = []; // carregado em initState — use 'clients' em todo o código
 // explicitamente com 'MEI') e se exige que o cliente tenha funcionários
 // (`requiresEmployees`). A ordem do array é a ordem de exibição.
 const OBLIG_REGIMES = ['Simples Nacional','Lucro Presumido','Lucro Real','Terceiro Setor','Imune / 3º Setor','MEI'];
-const OBLIG_SETORES = ['Fiscal','Depto. Pessoal','Contábil','Societário','Financeiro','Sucesso do Cliente','Onboarding','Administrativo'];
+const OBLIG_SETORES = ['Fiscal','Depto. Pessoal','Contábil','Societário','Financeiro','Sucesso do Cliente','Onboarding','Administrativo','Comercial','Marketing'];
 // Lista fixa de responsáveis — usada no select do encarte de detalhe (ver
 // buildOperModal) pra impedir erro de digitação ("Nathan" vs "nathan" vs
 // "Natha") que um campo de texto livre permitia. Se uma tarefa antiga tiver
@@ -2647,8 +2655,8 @@ const OPER_STATUS_LABEL = { pendente:'Aguardando', em_andamento:'Andamento', rev
 const OPER_STATUS_COLOR = { pendente:'var(--fg2)', em_andamento:'var(--amber)', revisao:'#8b5cf6', concluido:'var(--green)' };
 const OPER_STATUS_BG = { pendente:'rgba(100,116,139,.15)', em_andamento:'rgba(234,179,8,.18)', revisao:'rgba(139,92,246,.18)', concluido:'rgba(16,185,129,.18)' };
 const OPER_STATUS_BORDER = { pendente:'rgba(100,116,139,.35)', em_andamento:'rgba(234,179,8,.4)', revisao:'rgba(139,92,246,.4)', concluido:'rgba(16,185,129,.4)' };
-const OPER_SETOR_COLOR = { 'Fiscal':'#ef4444','Depto. Pessoal':'#eab308','Contábil':'#10b981','Societário':'#6366f1','Financeiro':'#22c55e','Sucesso do Cliente':'#ec4899','Onboarding':'#c8a04a','Administrativo':'#3b82f6' };
-const OPER_SETOR_TAGCLASS = { 'Fiscal':'fiscal','Contábil':'contabil','Depto. Pessoal':'dp','Societário':'societario','Financeiro':'financeiro','Sucesso do Cliente':'outros','Onboarding':'onboarding' };
+const OPER_SETOR_COLOR = { 'Fiscal':'#ef4444','Depto. Pessoal':'#eab308','Contábil':'#10b981','Societário':'#6366f1','Financeiro':'#22c55e','Sucesso do Cliente':'#ec4899','Onboarding':'#c8a04a','Administrativo':'#3b82f6','Comercial':'#f97316','Marketing':'#be185d' };
+const OPER_SETOR_TAGCLASS = { 'Fiscal':'fiscal','Contábil':'contabil','Depto. Pessoal':'dp','Societário':'societario','Financeiro':'financeiro','Sucesso do Cliente':'outros','Onboarding':'onboarding','Comercial':'comercial','Marketing':'marketing' };
 const OPER_CHECKLIST_DEFAULT = ['Documentos recebidos','Conferência realizada','Enviado ao cliente/órgão','Cliente notificado'];
 
 async function setTarefaStatus(id, next) {
