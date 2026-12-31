@@ -2644,6 +2644,63 @@ async function materializeCsRecorrente() {
   } catch(e) { console.warn('materializeCsRecorrente falhou:', e); }
 }
 
+// Card semanal de Marketing — NÃO carrega o roteiro/conteúdo em si (isso
+// fica no briefing semanal, atualizado todo domingo com base na semana
+// anterior, fora do CB Hub, no chat fixado "Briefing semanal de
+// conteúdo"). Aqui é só o checklist de execução, pra acompanhar o que já
+// foi postado. Uma linha por semana (legacy_id = segunda-feira daquela
+// semana), não por cliente — é conteúdo institucional/pessoal dos sócios,
+// não ligado a um cliente específico (cliente_id fica null; clienteNomeDe()
+// já trata isso mostrando '—'). Materializa a semana atual + a próxima
+// (mesmo padrão de materializeCsRecorrente), então o card da semana
+// seguinte já está pronto com antecedência — nunca só no domingo em cima
+// da hora.
+const MKT_SEMANA_STEPS = [
+  { id:'story_seg', label:'Story — Segunda' },
+  { id:'story_ter', label:'Story — Terça' },
+  { id:'story_qua', label:'Story — Quarta' },
+  { id:'story_qui', label:'Story — Quinta' },
+  { id:'story_sex', label:'Story — Sexta' },
+  { id:'reel_1',    label:'Reel 1 da semana' },
+  { id:'reel_2',    label:'Reel 2 da semana' },
+  { id:'carrossel', label:'Carrossel da semana' },
+];
+function mondayOfWeek(d) {
+  const x = new Date(d); x.setHours(0,0,0,0);
+  const dow = x.getDay(); // 0=domingo..6=sábado
+  const diff = dow === 0 ? -6 : 1 - dow; // volta pra segunda-feira da mesma semana
+  x.setDate(x.getDate() + diff);
+  return x;
+}
+function fmtDDMM(d) { return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0'); }
+async function materializeMarketingSemanal() {
+  if (!sbUser) return;
+  try {
+    const seg0 = mondayOfWeek(new Date());
+    const rows = [0,1].map(offset => {
+      const seg = new Date(seg0); seg.setDate(seg.getDate() + offset*7);
+      const sex = new Date(seg); sex.setDate(sex.getDate() + 4);
+      const segISO = seg.toISOString().slice(0,10);
+      const sexISO = sex.toISOString().slice(0,10);
+      return {
+        legacy_id: `mkt_semana_${segISO}`,
+        cliente_id: null,
+        setor: 'Marketing',
+        tipo: 'demanda',
+        titulo: `📣 Conteúdo da semana — ${fmtDDMM(seg)} a ${fmtDDMM(sex)}`,
+        descricao: 'Checklist de acompanhamento — o que postar fica no briefing semanal (chat "Briefing semanal de conteúdo", atualizado todo domingo com base na semana anterior), não aqui.',
+        prazo: sexISO,
+        status: 'pendente',
+        origem: 'marketing_semanal_auto',
+        responsavel: obligRespPadrao['Marketing'] || null,
+        sop: { checklistItems: MKT_SEMANA_STEPS, checklist: {} },
+      };
+    });
+    const { error } = await withTimeout(sb.from('tarefa').upsert(rows, { onConflict: 'legacy_id', ignoreDuplicates: true }), 10000, 'materializeMarketingSemanal');
+    if (error) console.warn('materializeMarketingSemanal erro:', error);
+  } catch(e) { console.warn('materializeMarketingSemanal falhou:', e); }
+}
+
 let hojeTarefas = [];
 // Operação unifica obrigações recorrentes e demandas avulsas — ambas são
 // linhas de `tarefa` (tipo 'obrigacao'/'demanda'). "Atraso" NÃO é um status
@@ -2896,6 +2953,7 @@ async function renderOperacao() {
     await materializeObligations();
     await materializeOnboarding();
     await materializeCsRecorrente();
+    await materializeMarketingSemanal();
   } catch(e) { console.warn('materializeObligations (Operação) falhou:', e); }
   try {
     const { data, error } = await withTimeout(
